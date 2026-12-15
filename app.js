@@ -1,6 +1,6 @@
 // ALMSA Tarsheh: send applicant details to Google Apps Script.
 // The PDF is generated server-side by Google Docs to avoid blank PDFs on phones.
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDp8H-URq35lJG4s60gY-w2vKBxumrvT5izunDhSEP80JBKjR9Y3nUWeOCgRI_sJgcrg/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyu6aHty3eyhBUo7-OeBNhKfrAHHXW_reJjqkdE3wyQF7G2PBTcCRcgxq3hhiauP8NG/exec";
 const form = document.getElementById("nominationForm");
 
 form?.addEventListener("submit", async function (e) {
