@@ -6,9 +6,7 @@ function doPost(e) {
   try {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     const fields = payload.fields || {};
-    if (!fields.full_name || !fields.student_id) {
-      throw new Error("بيانات الطلب الأساسية غير مكتملة.");
-    }
+    if (!fields.full_name || !fields.student_id) throw new Error("بيانات الطلب الأساسية غير مكتملة.");
 
     const labels = [
       ["full_name", "الاسم الرباعي"],
@@ -21,15 +19,14 @@ function doPost(e) {
       ["manifesto", "البرنامج الانتخابي"]
     ];
 
-    // Generate the PDF on Google's servers to avoid blank PDFs on low-memory phones.
     const doc = DocumentApp.create("طلب ترشح - " + safeFileName(fields.full_name));
     tempDocId = doc.getId();
     const body = doc.getBody();
-    body.setMarginTop(45).setMarginBottom(45).setMarginLeft(48).setMarginRight(48);
+    body.setMarginTop(40).setMarginBottom(40).setMarginLeft(45).setMarginRight(45);
 
     const heading = body.appendParagraph("رابطة طلاب كلية الطب والعلوم الصحية – جامعة السلام");
     heading.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-    heading.editAsText().setBold(true).setFontSize(16);
+    heading.editAsText().setBold(true).setFontSize(15);
 
     const subheading = body.appendParagraph("طلب ترشح للمكتب الرياضي");
     subheading.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
@@ -37,11 +34,27 @@ function doPost(e) {
 
     body.appendParagraph(" ");
     labels.forEach(function(item) {
-      const paragraph = body.appendParagraph(item[1] + ": " + String(fields[item[0]] || "—"));
-      paragraph.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
-      paragraph.setSpacingAfter(10);
-      paragraph.editAsText().setFontSize(12);
+      const p = body.appendParagraph(item[1] + ": " + String(fields[item[0]] || "—"));
+      p.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+      p.setSpacingAfter(9);
+      p.editAsText().setFontSize(12);
     });
+
+    let photoBlob = null;
+    if (payload.photo && payload.photo.base64) {
+      const photoBytes = Utilities.base64Decode(payload.photo.base64);
+      const mime = payload.photo.mimeType || "image/jpeg";
+      photoBlob = Utilities.newBlob(photoBytes, mime, safeFileName(payload.photo.fileName || "applicant-photo"));
+      body.appendParagraph("الصورة الشخصية:").setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+      const imageParagraph = body.appendParagraph("");
+      imageParagraph.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+      const inlineImage = imageParagraph.appendInlineImage(photoBlob);
+      const maxWidth = 240;
+      if (inlineImage.getWidth() > maxWidth) {
+        const ratio = maxWidth / inlineImage.getWidth();
+        inlineImage.setWidth(maxWidth).setHeight(Math.round(inlineImage.getHeight() * ratio));
+      }
+    }
 
     const dateLine = body.appendParagraph("تاريخ التقديم: " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm"));
     dateLine.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
@@ -53,26 +66,25 @@ function doPost(e) {
     const folder = getOrCreateFolder_();
     const savedFile = folder.createFile(pdf);
 
-    const messageLines = labels.map(function(item) {
+    const lines = labels.map(function(item) {
       return item[1] + ": " + String(fields[item[0]] || "—");
     });
-    messageLines.push("", "رابط نسخة PDF في Google Drive:", savedFile.getUrl());
+    lines.push("", "رابط نسخة PDF في Google Drive:", savedFile.getUrl());
 
-    GmailApp.sendEmail(
-      ADMIN_EMAIL,
-      "طلب ترشح جديد - المكتب الرياضي ALMSA",
-      messageLines.join("\n"),
-      { attachments: [pdf], name: "بوابة ترشيحات ALMSA" }
-    );
+    const attachments = [pdf];
+    if (photoBlob) attachments.push(photoBlob.copyBlob().setName(safeFileName(fields.full_name) + "-photo"));
+
+    GmailApp.sendEmail(ADMIN_EMAIL, "طلب ترشح جديد - المكتب الرياضي ALMSA",
+      lines.join("\n"), {attachments: attachments, name: "بوابة ترشيحات ALMSA"});
 
     DriveApp.getFileById(tempDocId).setTrashed(true);
-    return jsonOutput_({ ok: true, fileId: savedFile.getId() });
+    return jsonOutput_({ok:true, fileId:savedFile.getId()});
   } catch (err) {
     console.error(err);
     if (tempDocId) {
       try { DriveApp.getFileById(tempDocId).setTrashed(true); } catch (cleanupError) {}
     }
-    return jsonOutput_({ ok: false, error: String(err.message || err) });
+    return jsonOutput_({ok:false, error:String(err.message || err)});
   }
 }
 
