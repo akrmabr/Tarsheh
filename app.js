@@ -1,21 +1,24 @@
-// ALMSA Tarsheh: send applicant details to Google Apps Script.
-// The PDF is generated server-side by Google Docs to avoid blank PDFs on phones.
+// ALMSA Tarsheh: submit applicant details and optional photo.
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyu6aHty3eyhBUo7-OeBNhKfrAHHXW_reJjqkdE3wyQF7G2PBTcCRcgxq3hhiauP8NG/exec";
 const form = document.getElementById("nominationForm");
 
-form?.addEventListener("submit", async function (e) {
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+form?.addEventListener("submit", async function(e) {
   e.preventDefault();
   const status = document.getElementById("status");
   const button = form.querySelector('button[type="submit"],button:not([type])');
   if (!form.reportValidity()) return;
 
-  if (APPS_SCRIPT_URL.includes("PASTE_YOUR_")) {
-    status.textContent = "بوابة الاستقبال قيد الإعداد. لم يتم إرسال الطلب بعد.";
-    return;
-  }
-
   button.disabled = true;
-  button.textContent = "جارٍ إرسال طلبك…";
+  button.textContent = "جارٍ تجهيز الطلب وإرساله…";
   status.textContent = "يرجى الانتظار وعدم إغلاق الصفحة.";
 
   try {
@@ -25,18 +28,30 @@ form?.addEventListener("submit", async function (e) {
       if (typeof value === "string" && !key.startsWith("_")) fields[key] = value;
     }
 
+    const photoFile = form.querySelector('input[name="photo"]')?.files?.[0];
+    let photo = null;
+    if (photoFile) {
+      if (photoFile.size > 4 * 1024 * 1024) {
+        throw new Error("حجم الصورة أكبر من 4 ميجابايت. اختر صورة أصغر.");
+      }
+      photo = {
+        base64: await fileToBase64(photoFile),
+        mimeType: photoFile.type || "image/jpeg",
+        fileName: photoFile.name
+      };
+    }
+
     await fetch(APPS_SCRIPT_URL, {
       method: "POST",
       mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ fields })
+      headers: {"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({fields, photo})
     });
 
-    // no-cors does not expose the server response; this confirms handoff only.
     window.location.href = "success.html";
   } catch (err) {
     console.error(err);
-    status.textContent = "تعذر إرسال الطلب. تحقق من اتصال الإنترنت وحاول مرة أخرى.";
+    status.textContent = err.message || "تعذر إرسال الطلب. تحقق من اتصال الإنترنت وحاول مرة أخرى.";
     button.disabled = false;
     button.textContent = "إرسال طلب الترشح";
   }
