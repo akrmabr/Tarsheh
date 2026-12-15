@@ -1,5 +1,5 @@
 // ALMSA Tarsheh: generate a PDF and send it through the Google Apps Script endpoint.
-const APPS_SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDp8H-URq35lJG4s60gY-w2vKBxumrvT5izunDhSEP80JBKjR9Y3nUWeOCgRI_sJgcrg/exec";
 const form = document.getElementById("nominationForm");
 
 function blobToBase64(blob) {
