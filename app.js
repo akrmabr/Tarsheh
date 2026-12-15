@@ -1,0 +1,2 @@
+// نموذج الواجهة فقط. لن يُرسل أي طلب قبل تفعيل الخادم الآمن.
+document.getElementById('nominationForm')?.addEventListener('submit',e=>{e.preventDefault();document.getElementById('status').textContent='لم يتم الإرسال بعد. يجري تجهيز الربط الآمن لحفظ الطلبات وإنشاء ملفات PDF.';});
