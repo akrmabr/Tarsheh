@@ -81,8 +81,7 @@ form?.addEventListener("submit", async function (e) {
       body: JSON.stringify({ fields, pdfBase64 })
     });
 
-    status.textContent = "تم تسليم الطلب إلى خدمة الاستقبال. ستتم مراجعة البريد الوارد ومجلد Google Drive للتأكد من وصول الملف.";
-    button.textContent = "تم إرسال الطلب";
+    window.location.href = "success.html";
   } catch (err) {
     console.error(err);
     status.textContent = "تعذر الاتصال بخدمة الاستقبال. لم نتمكن من تأكيد إرسال الطلب؛ حاول مرة أخرى لاحقاً.";
